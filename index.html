@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Planet Lab Full</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#01020F;
+  color:#0ff;
+  text-align:center;
+  overflow-x:hidden;
+}
+
+/* خلفية نجوم */
+.stars{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:url("https://i.imgur.com/YKY28eT.png") repeat;
+  animation:moveStars 100s linear infinite;
+  z-index:-1;
+}
+@keyframes moveStars{
+  from{background-position:0 0;}
+  to{background-position:10000px 5000px;}
+}
+
+/* الكوكب */
+.planet{
+  width:250px;
+  height:250px;
+  border-radius:50%;
+  margin:20px auto;
+  background:#444;
+  box-shadow:0 0 30px #0ff;
+  position:relative;
+  transition:0.5s;
+}
+.glow{
+  box-shadow:0 0 60px #0ff, 0 0 120px #0ff inset;
+}
+
+/* أشرطة المؤشرات */
+.barContainer{
+  width:80%;
+  margin:5px auto;
+  background:#022;
+  border-radius:10px;
+  position:relative;
+  height:18px;
+}
+.barFill{
+  height:100%;
+  width:0%;
+  background:#0ff;
+  border-radius:10px;
+  transition:1s;
+}
+.barText{
+  position:absolute;
+  right:10px;
+  top:0;
+  color:white;
+  font-size:12px;
+}
+
+/* أزرار */
+button{
+  background:#022;
+  color:#0ff;
+  border:1px solid #0ff;
+  padding:5px 8px;
+  margin:3px;
+  cursor:pointer;
+  border-radius:5px;
+}
+
+/* الروبوت */
+.robot{
+  margin-top:10px;
+  font-size:30px;
+}
+#robotText{
+  font-size:13px;
+  background:rgba(255,255,255,0.1);
+  padding:6px;
+  border-radius:6px;
+  max-width:320px;
+  margin:auto;
+}
+
+/* تقرير الكوكب */
+.report{
+  margin-top:10px;
+  padding:10px;
+  background:#011;
+  border-radius:8px;
+  color:white;
+  width:85%;
+  margin-left:auto;
+  margin-right:auto;
+}
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<h2>🛰️ Planet Lab Full</h2>
+
+<div class="planet" id="planet"></div>
+
+<button onclick="toggleSound()">🔊 تشغيل / إيقاف صوت الفضاء</button>
+
+<h3>📊 المؤشرات</h3>
+
+<div class="barContainer">صلاحية الحياة<div class="barFill" id="lifeBar"></div><div class="barText" id="lifeText">0</div></div>
+<div class="barContainer">السمية<div class="barFill" id="toxicBar"></div><div class="barText" id="toxicText">0</div></div>
+<div class="barContainer">الاستقرار الجوي<div class="barFill" id="stableBar"></div><div class="barText" id="stableText">0</div></div>
+<div class="barContainer">التنوع الحيوي<div class="barFill" id="bioBar"></div><div class="barText" id="bioText">0</div></div>
+
+<h3>🧪 العناصر (20)</h3>
+<!-- مجموعة 1: الغازات -->
+<button onclick="add('O2')">O₂</button>
+<button onclick="add('N2')">N₂</button>
+<button onclick="add('CO2')">CO₂</button>
+<button onclick="add('CH4')">CH₄</button>
+<button onclick="add('O3')">O₃</button>
+
+<!-- مجموعة 2: مركبات الحياة -->
+<button onclick="add('H2O')">H₂O</button>
+<button onclick="add('NaCl')">NaCl</button>
+<button onclick="add('NH3')">NH₃</button>
+<button onclick="add('C')">C</button>
+<button onclick="add('H')">H</button>
+
+<!-- مجموعة 3: معادن -->
+<button onclick="add('Fe')">Fe</button>
+<button onclick="add('Si')">Si</button>
+<button onclick="add('Mg')">Mg</button>
+<button onclick="add('Ca')">Ca</button>
+<button onclick="add('K')">K</button>
+
+<!-- مجموعة 4: عناصر خطرة -->
+<button onclick="add('Cl')">Cl</button>
+<button onclick="add('F')">F</button>
+<button onclick="add('Hg')">Hg</button>
+<button onclick="add('Pb')">Pb</button>
+<button onclick="add('SO2')">SO₂</button>
+
+<!-- روبوت -->
+<div class="robot">🤖<div id="robotText">ابدئي بإضافة عناصر للكوكب.</div></div>
+
+<!-- تقرير -->
+<div class="report" id="report">
+معلومات الكوكب: الغلاف الجوي المتوازن يحمي الكوكب من الإشعاع ويسمح بوجود الماء.
+</div>
+
+<!-- صوت -->
+<audio id="spaceSound" loop>
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_115b9bce0b.mp3">
+</audio>
+
+<script>
+let elements=[];
+let soundOn=false;
+
+const effects={
+O2:{life:3,toxic:0,stable:2,bio:3},
+N2:{life:1,toxic:0,stable:2,bio:1},
+CO2:{life:-1,toxic:1,stable:1,bio:0},
+CH4:{life:-1,toxic:2,stable:-1,bio:0},
+O3:{life:1,toxic:0,stable:1,bio:1},
+H2O:{life:3,toxic:0,stable:1,bio:3},
+NaCl:{life:1,toxic:0,stable:1,bio:1},
+NH3:{life:1,toxic:0,stable:1,bio:1},
+C:{life:2,toxic:0,stable:1,bio:2},
+H:{life:1,toxic:0,stable:1,bio:1},
+Fe:{life:1,toxic:0,stable:2,bio:1},
+Si:{life:1,toxic:0,stable:2,bio:1},
+Mg:{life:1,toxic:0,stable:2,bio:1},
+Ca:{life:1,toxic:0,stable:2,bio:1},
+K:{life:1,toxic:0,stable:1,bio:1},
+Cl:{life:-2,toxic:3,stable:-1,bio:0},
+F:{life:-2,toxic:3,stable:-1,bio:0},
+Hg:{life:-3,toxic:4,stable:-2,bio:-2},
+Pb:{life:-3,toxic:4,stable:-2,bio:-2},
+SO2:{life:-2,toxic:3,stable:-1,bio:0}
+};
+
+function add(e){
+if(!elements.includes(e)){
+elements.push(e);
+update();
+}
+}
+
+function update(){
+let life=0,toxic=0,stable=0,bio=0;
+
+elements.forEach(e=>{
+life+=effects[e].life;
+toxic+=effects[e].toxic;
+stable+=effects[e].stable;
+bio+=effects[e].bio;
+});
+
+// تحديث الأشرطة
+setBar("lifeBar",life,"lifeText");
+setBar("toxicBar",toxic,"toxicText");
+setBar("stableBar",stable,"stableText");
+setBar("bioBar",bio,"bioText");
+
+// تحديث الكوكب (الحواف فقط)
+let p=document.getElementById("planet");
+if(life>60 && toxic<40)p.classList.add("glow");
+else if(life<30 || toxic>60)p.classList.remove("glow");
+else p.classList.add("glow");
+
+// تحديث الروبوت والتقرير
+updateRobot(life,toxic,bio);
+}
+
+function setBar(barId,val,textId){
+val=Math.max(0,val*10);
+val=Math.min(val,100);
+document.getElementById(barId).style.width=val+"%";
+document.getElementById(textId).innerText=Math.round(val);
+}
+
+function updateRobot(life,toxic,bio){
+let text="";
+
+if(life>60 && toxic<40)
+text="🌍 الكوكب صالح للحياة، تنوع حيوي عالي.";
+else if(life>30)
+text="🌱 الكوكب قد يدعم حياة محدودة.";
+else
+text="☠️ البيئة غير مناسبة للحياة.";
+
+let missing=[];
+if(!elements.includes("O2")) missing.push("O₂");
+if(!elements.includes("H2O")) missing.push("ماء");
+if(missing.length>0) text+=" ناقص: "+missing.join(" و ");
+
+document.getElementById("robotText").innerText=text;
+document.getElementById("report").innerText="معلومات الكوكب: الغلاف الجوي يحمي الكوكب ويسمح بوجود الماء.";
+}
+
+function toggleSound(){
+let s=document.getElementById("spaceSound");
+if(soundOn)s.pause();
+else s.play();
+soundOn=!soundOn;
+}
+
+</script>
+
+</body>
+</html>
